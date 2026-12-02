@@ -1,38 +1,38 @@
 # Dimensionality Reduction
 
-[🇬🇧 English](README.md) | [🇵🇱 Polski](README.pl.md)
+[+🇬🇧 English](README.md) | [🇵🇱 Polski](README.pl.md)
 
-An exploratory study of **dimensionality reduction (PCA and Kernel PCA)** applied to the [CDC Diabetes Health Indicators dataset](https://archive.ics.uci.edu/dataset/891/cdc-diabetes-health-indicators) (UCI ML Repository, id 891). The notebook measures how reducing the number of features affects **classification accuracy** and **training time** of a logistic regression baseline.
+An exploratory study of **dimensionality reduction (PCA, Kernel PCA, Factor Analysis)** applied to the [Breast Cancer Wisconsin (Diagnostic) dataset](https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic) (UCI ML Repository, id 17). The notebook measures how reducing the 30 real-valued features affects **classification accuracy** and **training time** of a logistic regression baseline.
 
 ## What's inside
 
-The whole project lives in [`main.ipynb`](main.ipynb), which is organized into the following stages:
+The whole project lives in [`breast_cancer.ipynb`](breast_cancer.ipynb), organized into the following stages:
 
-1. **Data loading** — fetches the dataset via `ucimlrepo.fetch_ucirepo(id=891)` and caches it to CSV files (see [Data](#data)); subsequent runs work offline.
-2. **EDA** — variable description table, distribution plots for random features (bar for binary, histogram for continuous) and a full correlation matrix heatmap.
-3. **Target exploration** — `Diabetes_binary` class distribution and feature–target correlations.
-4. **Baseline model** — `StandardScaler → LogisticRegression(class_weight="balanced")` pipeline, 70/30 train/test split (`RANDOM_STATE = 42`), 5-fold cross-validation, training time, raw and normalized confusion matrices.
-5. **PCA analysis** — scree plot and cumulative explained variance with thresholds `n_90`, `n_95`, `n_99`.
-6. **PCA experiments** — grid over `n_components = [2, 5, 10, n_90, n_95, n_99]`: test/train accuracy, CV mean ± std, training time and `overfit_gap`, summarized in a comparison table; plus a 2-component scatter plot colored by class.
-7. **Kernel PCA (RBF)** — grid over `n_components = [2, 5, 10]` × `gamma = [0.001, 0.01, 0.1]`, with the same metrics in `kpca_results_df`.
-
-Memory is managed between runs with `gc.collect()`.
+1. **Data loading** → fetches the dataset via `ucimlrepo.fetch_ucirepo(id=17)` and caches it as pickle files in `data/`; subsequent runs work offline.
+2. **EDA** → feature statistics, distribution plots, target (`Diagnosis`: B/M) distribution and a full correlation matrix (with radius/perimeter/area pairs correlated at ~0.99).
+3. **Baseline model** → `StandardScaler → LogisticRegression` pipeline, 70/30 train/test split (`RANDOM_STATE = 42`), 5-fold cross-validation, training time and a classification report.
+4. **PCA component analysis** → scree plot and cumulative explained variance (90% → 7 components, 95% → 10, 99% → 17).
+5. **PCA experiments** → fixed component counts (2, 5, 10) and variance thresholds (90%, 95%, 99%): train/test accuracy, CV mean ± std and training time, plus a 2-component scatter plot.
+6. **Kernel PCA** → two kernels compared on a grid: RBF (`n_components` 2/5/10 × `gamma` 0.001/0.01/0.1) and Polynomial (degrees 2/3).
+7. **Factor Analysis** → 2/5/10 factors, with an interpretation of the loadings (Factor 1 = nucleus size, Factor 2 = shape complexity).
+8. **Final comparison** → one table ranking all methods by test accuracy, comparative visualizations and a trade-off analysis.
 
 ## Dataset
 
-| File | Contents |
+| | |
 |---|---|
-| `cdc_diabetes_X.csv` | 253,680 samples × 21 health features (binary/ordinal: `HighBP`, `HighChol`, `BMI`, `Smoker`, `Age`, `Income`, …) |
-| `cdc_diabetes_y.csv` | binary target `Diabetes_binary` (0 = no diabetes, 1 = prediabetes/diabetes) |
-| `cdc_diabetes_variables.csv` | UCI variable metadata (name, role, type, description) |
+| Source | UCI ML Repository, id 17 |
+| Size | 569 samples × 30 features |
+| Features | continuous measurements of cell nuclei from digitized images: `radius`, `texture`, `perimeter`, `area`, `smoothness`, `compactness`, `concavity`, `concave_points`, `symmetry`, `fractal_dimension` — each in 3 variants (mean / standard error / worst, suffixed `1`/`2`/`3`) |
+| Target | `Diagnosis`: `B` = benign (357 samples), `M` = malignant (212 samples) |
 
-The CSVs are generated automatically on the first notebook run (they are git-ignored, ~34 MB total), so nothing has to be committed manually. If they are missing, the notebook re-downloads the dataset from UCI.
+On the first run the notebook downloads the dataset from UCI (via `ucimlrepo`) and caches it to `data/breast_cancer_X.pkl`, `data/breast_cancer_y.pkl` and a metadata file. The `data/` directory is git-ignored.
 
 ## Requirements
 
 - Python **>= 3.14**
 - [uv](https://docs.astral.sh/uv/) package manager
-- Dependencies (managed in [`pyproject.toml`](pyproject.toml)): `scikit-learn`, `pandas`, `numpy`, `matplotlib`, `seaborn`, `ucimlrepo`, `ipykernel`, `notebook`
+- Dependencies (managed in [`pyproject.toml`](pyproject.toml)): `scikit-learn`, `pandas`, `numpy`, `matplotlib`, `seaborn`, `scipy`, `ucimlrepo`, `ipykernel`, `notebook`
 
 ## Getting started
 
@@ -43,56 +43,56 @@ uv sync
 # 2. Launch Jupyter
 uv run jupyter notebook
 
-# 3. Open main.ipynb and run all cells top-to-bottom
+# 3. Open breast_cancer.ipynb and run all cells top-to-bottom
 ```
-
-On first run the notebook downloads the dataset from UCI and caches it to the CSV files listed above.
 
 ## Results
 
 Numbers from the executed notebook run:
 
-**Baseline (all 21 features)**
+**Baseline (all 30 features)**
 
 | Metric | Value |
 |---|---|
-| Test accuracy | **73.10%** |
-| Train accuracy | 73.20% (overfit gap 0.10%) |
-| 5-fold CV | 0.7319 ± 0.0013 |
-| Training time | ~0.11 s |
-
-**PCA — explained variance**
-
-The variance is spread almost evenly across the 21 components (the first component explains only ~16.7%), which is typical for a dataset of mostly binary/ordinal features. To capture:
-
-- 90% of variance → **17 components**
-- 95% of variance → **19 components**
-- 99% of variance → **all 21 components**
+| Test accuracy | **98.25%** |
+| Train accuracy | 98.74% |
+| 5-fold CV | 0.9748 ± 0.0277 |
+| Training time | ~0.005 s |
 
 **PCA experiments (LogisticRegression pipeline)**
 
-| n_components | Train acc | Test acc | CV | Time |
-|---|---|---|---|---|
-| 2 | 0.7312 | **0.7319** | 0.7311 ± 0.0019 | 0.07 s |
-| baseline (21) | 0.7320 | 0.7310 | 0.7319 ± 0.0013 | 0.11 s |
+| n_components | Test acc | CV | Time |
+|---|---|---|---|
+| 2 | 0.9766 | 0.9422 ± 0.0200 | 0.005 s |
+| 5 | 0.9883 | 0.9648 ± 0.0188 | 0.004 s |
+| 10 | **0.9942** | 0.9648 ± 0.0332 | 0.004 s |
+| 7 (90% var) | 0.9883 | 0.9648 ± 0.0485 | 0.004 s |
+| 10 (95% var) | **0.9942** | 0.9648 ± 0.0332 | 0.004 s |
+| 17 (99% var) | 0.9883 | 0.9748 ± 0.0277 | 0.005 s |
+
+**Other reduction methods (best configurations)**
+
+| Method | Best config | Test acc | Time |
+|---|---|---|---|
+| Kernel PCA (RBF) | n=5, gamma=0.01 | 0.9591 | ~0.03 s |
+| Kernel PCA (Poly) | n=5, deg=2, gamma=0.01 | 0.9591 | ~0.04 s |
+| Factor Analysis | n=5 | 0.9708 | ~0.7 s |
 
 **Key takeaways**
 
-- Accuracy is essentially **flat at ~73%** regardless of dimensionality: reducing from 21 to just **2 components loses no test accuracy** and cuts training time by ~35%.
-- The linear model saturates around ~73% on this dataset, so feature compression only pays off in speed, not quality.
-- Because the variance is not concentrated in a few components, PCA works as a *visualization/denoising* tool here rather than as strong compression (90% variance still requires 17 of 21 components).
+- **PCA with 10 components beats the full-feature baseline** (99.42% vs 98.25% test accuracy) while cutting the feature space 30 → 10 and training ~1.6× faster.
+- The two classes are already well separated in a 2-component PCA plot, yet 2 components lose accuracy (97.66%) — 5–10 components are the sweet spot.
+- Because size features (`radius`, `perimeter`, `area`) are almost perfectly correlated (~0.99), the effective dimensionality of the data is much lower than 30, which is why PCA compresses so well here.
+- Nonlinear methods (Kernel PCA) and Factor Analysis **underperform linear PCA** on this dataset while being 10–300× slower to train.
 
-> **Note:** in the committed run the PCA experiment loop stopped after `n_components=2` due to a `NameError` (`del pipeline` refers to a variable that was renamed to `pipeline_pca`), and the Kernel PCA grid in the last section was not executed. Re-run the notebook (after fixing the `del` line) to obtain the full `results_df` and `kpca_results_df` tables.
 ## Project structure
 
 ```
 DimensionalityReduction/
-├── main.ipynb                     # the entire analysis (38 cells, with outputs)
-├── pyproject.toml                 # uv project metadata + dependencies
-├── uv.lock                        # lockfile
-├── cdc_diabetes_X.csv             # features (253,680 × 21)
-├── cdc_diabetes_y.csv             # target
-└── cdc_diabetes_variables.csv     # variable metadata
++-- breast_cancer.ipynb            # the entire analysis (executed, with outputs)
++-- pyproject.toml                 # uv project metadata + dependencies
++-- uv.lock                        # lockfile
++-- data/                          # git-ignored pickle cache created on first run
 ```
 
 ## Author

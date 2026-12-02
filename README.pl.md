@@ -1,38 +1,38 @@
 # Dimensionality Reduction
 
-[🇬🇧 English](README.md) | [🇵🇱 Polski](README.pl.md)
+[+🇬🇧 English](README.md) | [🇵🇱 Polski](README.pl.md)
 
-Eksploracyjne badanie **redukcji wymiarowości (PCA i Kernel PCA)** zastosowanej do zbioru danych [CDC Diabetes Health Indicators](https://archive.ics.uci.edu/dataset/891/cdc-diabetes-health-indicators) (UCI ML Repository, id 891). Notebook mierzy, jak zmniejszenie liczby cech wpływa na **dokładność klasyfikacji** oraz **czas treningu** modelu bazowego regresji logistycznej.
+Eksploracyjne badanie **redukcji wymiarowości (PCA, Kernel PCA, Factor Analysis)** zastosowanej do zbioru [Breast Cancer Wisconsin (Diagnostic)](https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic) (UCI ML Repository, id 17). Notebook mierzy, jak redukcja 30 cech ciągłych wpływa na **dokładność klasyfikacji** oraz **czas treningu** modelu bazowego regresji logistycznej.
 
 ## Co zawiera projekt
 
-Cały projekt znajduje się w [`main.ipynb`](main.ipynb), podzielonym na następujące etapy:
+Cały projekt znajduje się w [`breast_cancer.ipynb`](breast_cancer.ipynb), podzielonym na następujące etapy:
 
-1. **Wczytanie danych** — pobranie zbioru przez `ucimlrepo.fetch_ucirepo(id=891)` i zapisanie go do plików CSV (patrz [Dane](#dane)); kolejne uruchomienia działają offline.
-2. **EDA** — tabela opisów zmiennych, wykresy rozkładów losowych cech (słupkowy dla binarnych, histogram dla ciągłych) oraz pełna mapa korelacji.
-3. **Eksploracja zmiennej celu** — rozkład klas `Diabetes_binary` i korelacje cech z celem.
-4. **Model bazowy** — pipeline `StandardScaler → LogisticRegression(class_weight="balanced")`, podział trening/test 70/30 (`RANDOM_STATE = 42`), 5-krotna walidacja krzyżowa, czas treningu, macierze pomyłek (surowa i znormalizowana).
-5. **Analiza PCA** — wykres osypiska (scree plot) i skumulowana wariancja wyjaśniona z progami `n_90`, `n_95`, `n_99`.
-6. **Eksperymenty PCA** — siatka po `n_components = [2, 5, 10, n_90, n_95, n_99]`: dokładność test/trening, średnia CV ± odchylenie, czas treningu i `overfit_gap`, podsumowane w tabeli porównawczej; dodatkowo wykres rozrzutu dla 2 komponentów z kolorem wg klasy.
-7. **Kernel PCA (RBF)** — siatka po `n_components = [2, 5, 10]` × `gamma = [0.001, 0.01, 0.1]`, z tymi samymi metrykami w `kpca_results_df`.
-
-Pamięć jest zwalniana między uruchomieniami przez `gc.collect()`.
+1. **Wczytanie danych** → pobranie zbioru przez `ucimlrepo.fetch_ucirepo(id=17)` i zapis do plików pickle w `data/`; kolejne uruchomienia działają offline.
+2. **EDA** → statystyki cech, wykresy rozkładów, rozkład zmiennej celu (`Diagnosis`: B/M) i pełna mapa korelacji (pary radius/perimeter/area skorelowane na ~0,99).
+3. **Model bazowy** → pipeline `StandardScaler → LogisticRegression`, podział trening/test 70/30 (`RANDOM_STATE = 42`), 5-krotna walidacja krzyżowa, czas treningu i raport klasyfikacji.
+4. **Analiza komponentów PCA** → wykres osypiska i skumulowana wariancja wyjaśniona (90% → 7 komponentów, 95% → 10, 99% → 17).
+5. **Eksperymenty PCA** → stałe liczby komponentów (2, 5, 10) i progi wariancji (90%, 95%, 99%): dokładność trening/test, średnia CV ± odchylenie i czas treningu, plus wykres rozrzutu dla 2 komponentów.
+6. **Kernel PCA** → porównanie dwóch jąder na siatce: RBF (`n_components` 2/5/10 × `gamma` 0,001/0,01/0,1) i Polynomial (stopnie 2/3).
+7. **Factor Analysis** → 2/5/10 czynników, z interpretacją ładunków (Czynnik 1 = wielkość jądra komórki, Czynnik 2 = złożoność kształtu).
+8. **Porównanie końcowe** → jedna tabela rankingowa wszystkich metod wg dokładności testu, wykresy porównawcze i analiza kompromisu (trade-off).
 
 ## Dane
 
-| Plik | Zawartość |
+| | |
 |---|---|
-| `cdc_diabetes_X.csv` | 253 680 próbek × 21 cech zdrowotnych (binarne/porządkowe: `HighBP`, `HighChol`, `BMI`, `Smoker`, `Age`, `Income`, …) |
-| `cdc_diabetes_y.csv` | binarna zmienna celu `Diabetes_binary` (0 = brak cukrzycy, 1 = stan przedcukrzycowy/cukrzyca) |
-| `cdc_diabetes_variables.csv` | metadane zmiennych z UCI (nazwa, rola, typ, opis) |
+| Źródło | UCI ML Repository, id 17 |
+| Rozmiar | 569 próbek × 30 cech |
+| Cechy | ciągłe pomiary jąder komórek z obrazów cyfrowych: `radius`, `texture`, `perimeter`, `area`, `smoothness`, `compactness`, `concavity`, `concave_points`, `symmetry`, `fractal_dimension` — każde w 3 wariantach (średnia / błąd standardowy / wartość największa, sufiksy `1`/`2`/`3`) |
+| Zmienna celu | `Diagnosis`: `B` = łagodny (357 próbek), `M` = złośliwy (212 próbek) |
 
-Pliki CSV są generowane automatycznie przy pierwszym uruchomieniu notebooka (są ignorowane przez gita, ~34 MB łącznie), więc nie trzeba ich ręcznie zatwierdzać. Jeśli ich brakuje, notebook pobierze zbiór ponownie z UCI.
+Przy pierwszym uruchomieniu notebook pobiera zbiór z UCI (przez `ucimlrepo`) i zapisuje go do `data/breast_cancer_X.pkl`, `data/breast_cancer_y.pkl` oraz pliku z metadanymi. Katalog `data/` jest ignorowany przez gita.
 
 ## Wymagania
 
 - Python **>= 3.14**
 - Menedżer pakietów [uv](https://docs.astral.sh/uv/)
-- Zależności (zarządzane w [`pyproject.toml`](pyproject.toml)): `scikit-learn`, `pandas`, `numpy`, `matplotlib`, `seaborn`, `ucimlrepo`, `ipykernel`, `notebook`
+- Zależności (zarządzane w [`pyproject.toml`](pyproject.toml)): `scikit-learn`, `pandas`, `numpy`, `matplotlib`, `seaborn`, `scipy`, `ucimlrepo`, `ipykernel`, `notebook`
 
 ## Pierwsze kroki
 
@@ -43,56 +43,56 @@ uv sync
 # 2. Uruchomienie Jupyter
 uv run jupyter notebook
 
-# 3. Otwarcie main.ipynb i wykonanie wszystkich komórek od góry do dołu
+# 3. Otwarcie breast_cancer.ipynb i wykonanie wszystkich komórek
 ```
-
-Przy pierwszym uruchomieniu notebook pobiera zbiór danych z UCI i zapisuje go do plików CSV wymienionych wyżej.
 
 ## Wyniki
 
 Liczby z wykonanego przebiegu notebooka:
 
-**Model bazowy (wszystkie 21 cech)**
+**Model bazowy (wszystkie 30 cech)**
 
 | Metryka | Wartość |
 |---|---|
-| Dokładność test | **73,10%** |
-| Dokładność trening | 73,20% (overfit gap 0,10%) |
-| 5-krotna CV | 0,7319 ± 0,0013 |
-| Czas treningu | ~0,11 s |
-
-**PCA — wariancja wyjaśniona**
-
-Wariancja jest rozłożona niemal równomiernie na 21 komponentów (pierwszy komponent wyjaśnia tylko ~16,7%), co jest typowe dla zbioru złożonego głównie z cech binarnych/porządkowych. Aby uchwycić:
-
-- 90% wariancji → **17 komponentów**
-- 95% wariancji → **19 komponentów**
-- 99% wariancji → **wszystkie 21 komponentów**
+| Dokładność test | **98,25%** |
+| Dokładność trening | 98,74% |
+| 5-krotna CV | 0,9748 ± 0,0277 |
+| Czas treningu | ~0,005 s |
 
 **Eksperymenty PCA (pipeline z LogisticRegression)**
 
-| n_components | Dokł. trening | Dokł. test | CV | Czas |
-|---|---|---|---|---|
-| 2 | 0,7312 | **0,7319** | 0,7311 ± 0,0019 | 0,07 s |
-| bazowy (21) | 0,7320 | 0,7310 | 0,7319 ± 0,0013 | 0,11 s |
+| n_components | Dokł. test | CV | Czas |
+|---|---|---|---|
+| 2 | 0,9766 | 0,9422 ± 0,0200 | 0,005 s |
+| 5 | 0,9883 | 0,9648 ± 0,0188 | 0,004 s |
+| 10 | **0,9942** | 0,9648 ± 0,0332 | 0,004 s |
+| 7 (90% war.) | 0,9883 | 0,9648 ± 0,0485 | 0,004 s |
+| 10 (95% war.) | **0,9942** | 0,9648 ± 0,0332 | 0,004 s |
+| 17 (99% war.) | 0,9883 | 0,9748 ± 0,0277 | 0,005 s |
+
+**Pozostałe metody redukcji (najlepsze konfiguracje)**
+
+| Metoda | Najlepsza konfiguracja | Dokł. test | Czas |
+|---|---|---|---|
+| Kernel PCA (RBF) | n=5, gamma=0,01 | 0,9591 | ~0,03 s |
+| Kernel PCA (Poly) | n=5, deg=2, gamma=0,01 | 0,9591 | ~0,04 s |
+| Factor Analysis | n=5 | 0,9708 | ~0,7 s |
 
 **Główne wnioski**
 
-- Dokładność jest praktycznie **płaska na poziomie ~73%** niezależnie od wymiarowości: redukcja z 21 do zaledwie **2 komponentów nie powoduje spadku dokładności test**, a skraca czas treningu o ~35%.
-- Model liniowy saturuje się na poziomie ~73% na tym zbiorze, więc kompresja cech opłaca się tylko w szybkości, nie w jakości.
-- Ponieważ wariancja nie jest skoncentrowana w kilku komponentach, PCA działa tutaj raczej jako narzędzie *wizualizacji/usuwania szumu* niż jako silna kompresja (90% wariancji wciąż wymaga 17 z 21 komponentów).
+- **PCA z 10 komponentami bije model bazowy na pełnym zbiorze cech** (99,42% vs 98,25% dokładności test), redukując przestrzeń cech 30 → 10 i trenując ~1,6× szybciej.
+- Klasy są już dobrze rozdzielone na wykresie PCA z 2 komponentami, ale 2 komponenty powodują spadek dokładności (97,66%) — optymalny zakres to 5–10 komponentów.
+- Ponieważ cechy wielkości (`radius`, `perimeter`, `area`) są niemal idealnie skorelowane (~0,99), rzeczywista wymiarowość danych jest dużo niższa niż 30 — dlatego PCA tak dobrze tu kompresuje.
+- Metody nieliniowe (Kernel PCA) i Factor Analysis **wypadają gorzej niż liniowe PCA** na tym zbiorze, a trenują 10–300× wolniej.
 
-> **Uwaga:** w zatwierdzonym przebiegu pętla eksperymentów PCA zatrzymała się po `n_components=2` z powodu `NameError` (`del pipeline` odnosi się do zmiennej, która została przemianowana na `pipeline_pca`), a siatka Kernel PCA w ostatniej sekcji nie została wykonana. Uruchom ponownie notebook (po poprawieniu linii `del`), aby uzyskać pełne tabele `results_df` i `kpca_results_df`.
 ## Struktura projektu
 
 ```
 DimensionalityReduction/
-├── main.ipynb                     # cała analiza (38 komórek, z wynikami)
-├── pyproject.toml                 # metadane projektu uv + zależności
-├── uv.lock                        # plik blokady
-├── cdc_diabetes_X.csv             # cechy (253 680 × 21)
-├── cdc_diabetes_y.csv             # zmienna celu
-└── cdc_diabetes_variables.csv     # metadane zmiennych
++-- breast_cancer.ipynb            # cała analiza (wykonana, z wynikami)
++-- pyproject.toml                 # metadane projektu uv + zależności
++-- uv.lock                        # plik blokady
++-- data/                          # ignorowany cache pickle tworzony przy pierwszym uruchomieniu
 ```
 
 ## Autor
